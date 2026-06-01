@@ -33,10 +33,10 @@ def run_simulation(
     nsim: int,
     vol: float,
 ) -> np.ndarray:
-    launch = df["Launch Year"].to_numpy(dtype=float)   # (P,)
-    ramp = df["Ramp Up"].to_numpy(dtype=float)          # (P,)
-    peak = df["Peak Demand"].to_numpy(dtype=float)      # (P,)
-    ptrs = df["PTRS"].to_numpy(dtype=float)             # (P,)
+    launch = df["Launch Year"].to_numpy(dtype=float)  # (P,)
+    ramp = df["Ramp Up"].to_numpy(dtype=float)  # (P,)
+    peak = df["Peak Demand"].to_numpy(dtype=float)  # (P,)
+    ptrs = df["PTRS"].to_numpy(dtype=float)  # (P,)
 
     rng = np.random.default_rng()
 
@@ -44,7 +44,7 @@ def run_simulation(
     success = (rng.random((nsim, len(df))) < ptrs[np.newaxis, :]).astype(float)
 
     if vol > 0:
-        mu_ln = -0.5 * vol ** 2
+        mu_ln = -0.5 * vol**2
         multiplier = rng.lognormal(mean=mu_ln, sigma=vol, size=(nsim, len(df)))
     else:
         multiplier = np.ones((nsim, len(df)))
@@ -54,14 +54,16 @@ def run_simulation(
 
     # Broadcast year axis: (1, 1, T)
     t = years.astype(float)[np.newaxis, np.newaxis, :]
-    l = launch[np.newaxis, :, np.newaxis]   # (1, P, 1)
-    r = ramp[np.newaxis, :, np.newaxis]     # (1, P, 1)
+    l = launch[np.newaxis, :, np.newaxis]  # (1, P, 1)
+    r = ramp[np.newaxis, :, np.newaxis]  # (1, P, 1)
 
     pre_launch = t < l
     in_ramp = (t >= l) & (t < l + r)
     ramp_frac = np.where(r > 0, (t - l) / r, 1.0)
 
-    demand_3d = np.where(pre_launch, 0.0, np.where(in_ramp, ramp_frac * eff_peak, eff_peak))
+    demand_3d = np.where(
+        pre_launch, 0.0, np.where(in_ramp, ramp_frac * eff_peak, eff_peak)
+    )
 
     return demand_3d.sum(axis=1)  # (S, T)
 
